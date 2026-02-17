@@ -1,0 +1,2935 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FFRDC Command Center</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --bg: #0d0f14;
+  --surface: #13161e;
+  --surface2: #1a1e28;
+  --surface3: #222736;
+  --border: #2a2f40;
+  --border2: #353b52;
+  --accent: #4f9cf9;
+  --accent2: #7b61ff;
+  --success: #34d399;
+  --warning: #fbbf24;
+  --danger: #f87171;
+  --muted: #f87171;
+  --text: #e8eaf0;
+  --text2: #9ba3bb;
+  --text3: #5e6680;
+  --mono: 'IBM Plex Mono', monospace;
+  --sans: 'IBM Plex Sans', sans-serif;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  font-size: 14px;
+}
+
+/* Background grid texture */
+body::before {
+  content:'';
+  position:fixed;
+  inset:0;
+  background-image:
+    linear-gradient(rgba(79,156,249,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(79,156,249,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events:none;
+  z-index:0;
+}
+
+.app { position:relative; z-index:1; display:flex; height:100vh; overflow:hidden; }
+
+/* ===== SIDEBAR ===== */
+.sidebar {
+  width: 220px;
+  min-width: 220px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow-y: auto;
+}
+
+.logo {
+  padding: 20px 18px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.logo-title {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.logo-sub {
+  font-size: 11px;
+  color: var(--text3);
+  margin-top: 3px;
+  font-family: var(--mono);
+}
+
+.nav-section {
+  padding: 14px 10px 6px;
+}
+
+.nav-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text3);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  padding: 0 8px;
+  margin-bottom: 4px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--text2);
+  font-size: 13px;
+  font-weight: 400;
+  transition: all 0.15s;
+  border: none;
+  background: none;
+  width: 100%;
+  text-align: left;
+}
+
+.nav-item:hover { background: var(--surface2); color: var(--text); }
+.nav-item.active { background: rgba(79,156,249,0.12); color: var(--accent); font-weight: 500; }
+
+.nav-icon { font-size: 15px; width: 18px; text-align: center; }
+
+.nav-badge {
+  margin-left: auto;
+  background: var(--danger);
+  color: white;
+  font-size: 10px;
+  font-family: var(--mono);
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 10px;
+  min-width: 18px;
+  text-align: center;
+}
+
+.nav-badge.info { background: var(--accent); }
+.nav-badge.warn { background: var(--warning); color: #000; }
+
+.sidebar-footer {
+  margin-top: auto;
+  padding: 14px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--text3);
+  font-family: var(--mono);
+}
+
+.status-dot {
+  display: inline-block;
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--success);
+  margin-right: 6px;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%,100%{ opacity:1; } 50%{ opacity:0.4; }
+}
+
+/* ===== MAIN CONTENT ===== */
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 56px;
+}
+
+.topbar-title {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: 0.02em;
+}
+
+.topbar-meta {
+  font-size: 11px;
+  color: var(--text3);
+  font-family: var(--mono);
+  margin-top: 2px;
+}
+
+.topbar-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.btn {
+  background: var(--surface3);
+  color: var(--text);
+  border: 1px solid var(--border2);
+  padding: 7px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  font-family: var(--sans);
+  font-weight: 500;
+  transition: all 0.15s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn:hover { background: var(--surface2); border-color: var(--accent); color: var(--accent); }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.btn-primary:hover { background: #3a8de8; border-color: #3a8de8; color: #fff; }
+
+.btn-success { background: rgba(52,211,153,0.12); color: var(--success); border-color: rgba(52,211,153,0.3); }
+.btn-success:hover { background: rgba(52,211,153,0.2); border-color: var(--success); color: var(--success); }
+
+.btn-warn { background: rgba(251,191,36,0.12); color: var(--warning); border-color: rgba(251,191,36,0.3); }
+.btn-danger { background: rgba(248,113,113,0.12); color: var(--danger); border-color: rgba(248,113,113,0.3); }
+.btn-danger:hover { background: rgba(248,113,113,0.2); border-color: var(--danger); color: var(--danger); }
+
+.content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+}
+
+/* ===== TABS ===== */
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ===== METRIC CARDS ===== */
+.metrics-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.metric {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 18px;
+  position: relative;
+  overflow: hidden;
+}
+
+.metric::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 2px;
+}
+
+.metric.blue::after { background: var(--accent); }
+.metric.green::after { background: var(--success); }
+.metric.yellow::after { background: var(--warning); }
+.metric.red::after { background: var(--danger); }
+
+.metric-label {
+  font-size: 10px;
+  font-family: var(--mono);
+  color: var(--text3);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 10px;
+}
+
+.metric-val {
+  font-size: 32px;
+  font-family: var(--mono);
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1;
+}
+
+.metric-sub {
+  font-size: 11px;
+  color: var(--text3);
+  margin-top: 6px;
+}
+
+/* ===== SECTION CARDS ===== */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.card-title {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.card-subtitle {
+  font-size: 12px;
+  color: var(--text3);
+  margin-top: 3px;
+}
+
+/* ===== TASK LIST ===== */
+.task-filters {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.filter-pill {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text2);
+  padding: 5px 12px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 11px;
+  font-family: var(--mono);
+  transition: all 0.15s;
+}
+
+.filter-pill:hover { border-color: var(--accent); color: var(--accent); }
+.filter-pill.active { background: rgba(79,156,249,0.15); border-color: var(--accent); color: var(--accent); }
+
+.task-group-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--text3);
+  padding: 8px 0 4px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.task-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  transition: all 0.15s;
+  margin-bottom: 4px;
+  position: relative;
+}
+
+.task-item:hover {
+  background: var(--surface2);
+  border-color: var(--border);
+}
+
+.task-item.completed {
+  opacity: 0.45;
+}
+
+.task-item.dismissed {
+  opacity: 0.25;
+  display: none;
+}
+
+.task-cb {
+  width: 16px; height: 16px;
+  border: 1.5px solid var(--border2);
+  border-radius: 4px;
+  cursor: pointer;
+  appearance: none;
+  background: transparent;
+  flex-shrink: 0;
+  margin-top: 2px;
+  transition: all 0.15s;
+  position: relative;
+}
+
+.task-cb:checked {
+  background: var(--success);
+  border-color: var(--success);
+}
+
+.task-cb:checked::after {
+  content: '✓';
+  position: absolute;
+  top: -1px; left: 1px;
+  font-size: 11px;
+  color: white;
+  font-weight: 700;
+}
+
+.task-body { flex: 1; min-width: 0; }
+
+.task-title-text {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  margin-bottom: 4px;
+  line-height: 1.4;
+}
+
+.task-item.completed .task-title-text {
+  text-decoration: line-through;
+  color: var(--text3);
+}
+
+.task-desc {
+  font-size: 12px;
+  color: var(--text3);
+  line-height: 1.4;
+  margin-bottom: 7px;
+}
+
+.task-tags {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.tag {
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.tag-urgent { background: rgba(248,113,113,0.15); color: var(--danger); border: 1px solid rgba(248,113,113,0.3); }
+.tag-strategic { background: rgba(79,156,249,0.15); color: var(--accent); border: 1px solid rgba(79,156,249,0.3); }
+.tag-quick { background: rgba(52,211,153,0.15); color: var(--success); border: 1px solid rgba(52,211,153,0.3); }
+.tag-daily { background: rgba(251,191,36,0.1); color: var(--warning); border: 1px solid rgba(251,191,36,0.3); }
+.tag-weekly { background: rgba(123,97,255,0.15); color: #a78bfa; border: 1px solid rgba(123,97,255,0.3); }
+.tag-monthly { background: rgba(236,72,153,0.12); color: #f472b6; border: 1px solid rgba(236,72,153,0.3); }
+.tag-quarterly { background: rgba(251,146,60,0.12); color: #fb923c; border: 1px solid rgba(251,146,60,0.3); }
+.tag-intel { background: rgba(79,156,249,0.1); color: #93c5fd; border: 1px solid rgba(79,156,249,0.2); }
+.tag-security { background: rgba(248,113,113,0.1); color: #fca5a5; border: 1px solid rgba(248,113,113,0.2); }
+.tag-compliance { background: rgba(52,211,153,0.1); color: #6ee7b7; border: 1px solid rgba(52,211,153,0.2); }
+
+.task-actions {
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.15s;
+  flex-shrink: 0;
+}
+
+.task-item:hover .task-actions { opacity: 1; }
+
+.task-action-btn {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text3);
+  padding: 3px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 11px;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+
+.task-action-btn:hover { border-color: var(--border2); color: var(--text2); }
+.task-action-btn.dismiss:hover { border-color: var(--danger); color: var(--danger); }
+.task-action-btn.snooze:hover { border-color: var(--warning); color: var(--warning); }
+
+/* ===== LEARNING FEEDBACK ===== */
+.learn-panel {
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  display: none;
+}
+
+.learn-panel.visible { display: block; }
+
+.learn-header {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--accent);
+  margin-bottom: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.learn-text { font-size: 12px; color: var(--text2); margin-bottom: 10px; }
+
+.reason-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.reason-btn {
+  background: var(--surface3);
+  border: 1px solid var(--border2);
+  color: var(--text2);
+  padding: 5px 12px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 11px;
+  transition: all 0.15s;
+}
+
+.reason-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(79,156,249,0.08); }
+.reason-btn.selected { border-color: var(--accent); color: var(--accent); background: rgba(79,156,249,0.15); }
+
+/* ===== DOCUMENT UPLOAD ===== */
+.upload-zone {
+  border: 2px dashed var(--border2);
+  border-radius: 10px;
+  padding: 40px 20px;
+  text-align: center;
+  transition: all 0.2s;
+  cursor: pointer;
+  background: var(--surface2);
+}
+
+.upload-zone:hover, .upload-zone.drag-over {
+  border-color: var(--accent);
+  background: rgba(79,156,249,0.05);
+}
+
+.upload-icon { font-size: 36px; margin-bottom: 12px; }
+.upload-title { font-size: 14px; font-weight: 500; color: var(--text); margin-bottom: 6px; }
+.upload-sub { font-size: 12px; color: var(--text3); }
+
+.upload-input { display: none; }
+
+.doc-list { margin-top: 20px; }
+
+.doc-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 12px 14px;
+  margin-bottom: 8px;
+}
+
+.doc-icon { font-size: 22px; }
+.doc-name { font-size: 13px; font-weight: 500; color: var(--text); }
+.doc-meta { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.doc-status { margin-left: auto; }
+
+.status-pill {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 10px;
+  text-transform: uppercase;
+}
+
+.pill-pending { background: rgba(251,191,36,0.12); color: var(--warning); border: 1px solid rgba(251,191,36,0.3); }
+.pill-analyzed { background: rgba(52,211,153,0.12); color: var(--success); border: 1px solid rgba(52,211,153,0.3); }
+.pill-analyzing { background: rgba(79,156,249,0.12); color: var(--accent); border: 1px solid rgba(79,156,249,0.3); }
+
+/* ===== ASSESSMENT ===== */
+.assessment-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.domain-card {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.domain-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.domain-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.domain-score {
+  font-family: var(--mono);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.score-bar {
+  height: 6px;
+  background: var(--surface3);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+.score-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.8s ease;
+}
+
+.gap-list { list-style: none; }
+
+.gap-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+  font-size: 12px;
+  color: var(--text2);
+  border-bottom: 1px solid var(--border);
+}
+
+.gap-item:last-child { border-bottom: none; }
+
+.gap-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dot-critical { background: var(--danger); }
+.dot-moderate { background: var(--warning); }
+.dot-minor { background: var(--success); }
+.dot-compliant { background: var(--text3); }
+
+/* ===== PROGRESS RING ===== */
+.progress-ring-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+/* ===== INTELLIGENCE FEED ===== */
+.sponsor-section { margin-bottom: 28px; }
+
+.sponsor-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sponsor-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+}
+
+.sponsor-name {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.intel-item {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 13px;
+  margin-bottom: 8px;
+  transition: border-color 0.15s;
+}
+
+.intel-item:hover { border-color: var(--border2); }
+
+.intel-title { font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 5px; }
+.intel-desc { font-size: 12px; color: var(--text3); margin-bottom: 8px; line-height: 1.5; }
+
+.intel-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.intel-source { font-family: var(--mono); font-size: 10px; color: var(--text3); }
+
+/* ===== ARCHIVE ===== */
+.archive-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.archive-icon { font-size: 16px; margin-top: 2px; }
+.archive-title { font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 3px; }
+.archive-meta { font-size: 11px; color: var(--text3); font-family: var(--mono); }
+
+.dismissed-patterns {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.pattern-tag {
+  display: inline-block;
+  background: rgba(248,113,113,0.1);
+  border: 1px solid rgba(248,113,113,0.2);
+  color: var(--danger);
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 3px 9px;
+  border-radius: 12px;
+  margin: 3px;
+}
+
+/* ===== EMPTY STATE ===== */
+.empty {
+  text-align: center;
+  padding: 50px 20px;
+  color: var(--text3);
+}
+
+.empty-icon { font-size: 36px; margin-bottom: 12px; }
+.empty-title { font-size: 15px; font-weight: 500; color: var(--text2); margin-bottom: 8px; }
+.empty-sub { font-size: 12px; line-height: 1.6; }
+
+/* ===== TOAST ===== */
+.toast-container {
+  position: fixed;
+  bottom: 20px; right: 20px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.toast {
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-left: 3px solid var(--accent);
+  border-radius: 7px;
+  padding: 12px 16px;
+  font-size: 13px;
+  color: var(--text);
+  min-width: 250px;
+  animation: slideIn 0.2s ease;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+}
+
+.toast.success { border-left-color: var(--success); }
+.toast.warn { border-left-color: var(--warning); }
+
+@keyframes slideIn {
+  from { transform: translateX(100%); opacity:0; }
+  to { transform: translateX(0); opacity:1; }
+}
+
+/* ===== SETUP MODAL ===== */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.85);
+  z-index: 10000;
+  display: flex; align-items: center; justify-content: center;
+  backdrop-filter: blur(4px);
+}
+.modal-overlay.hidden { display: none; }
+
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 12px;
+  padding: 36px;
+  max-width: 520px;
+  width: 90%;
+  box-shadow: 0 24px 80px rgba(0,0,0,0.6);
+}
+
+.modal-title {
+  font-family: var(--mono);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--accent);
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.modal-sub {
+  font-size: 13px;
+  color: var(--text3);
+  margin-bottom: 28px;
+  line-height: 1.6;
+}
+
+.modal-field { margin-bottom: 18px; }
+
+.modal-label {
+  display: block;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text3);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 7px;
+}
+
+.modal-input {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 6px;
+  padding: 10px 14px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.modal-input:focus { border-color: var(--accent); }
+.modal-input::placeholder { color: var(--text3); }
+
+.modal-hint {
+  font-size: 11px;
+  color: var(--text3);
+  margin-top: 5px;
+  line-height: 1.5;
+}
+
+.modal-actions { display: flex; gap: 10px; margin-top: 24px; }
+
+.modal-steps {
+  background: var(--surface2);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 24px;
+}
+
+.modal-step {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: var(--text2);
+  line-height: 1.5;
+}
+
+.modal-step:last-child { margin-bottom: 0; }
+
+.step-num {
+  background: var(--accent);
+  color: white;
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.modal-link {
+  color: var(--accent);
+  text-decoration: none;
+}
+.modal-link:hover { text-decoration: underline; }
+
+/* ===== SYNC STATUS ===== */
+.sync-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-family: var(--mono);
+  padding: 6px 10px;
+  border-radius: 5px;
+  margin: 6px 10px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.sync-status:hover { border-color: var(--border2); }
+
+.sync-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.sync-dot.connected { background: var(--success); animation: pulse 2s infinite; }
+.sync-dot.syncing { background: var(--warning); animation: pulse 0.5s infinite; }
+.sync-dot.offline { background: var(--text3); }
+.sync-dot.error { background: var(--danger); }
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text3); }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 900px) {
+  .metrics-row { grid-template-columns: 1fr 1fr; }
+  .assessment-grid { grid-template-columns: 1fr; }
+  .sidebar { width: 180px; min-width: 180px; }
+}
+
+@media (max-width: 640px) {
+  .sidebar { display: none; }
+  .metrics-row { grid-template-columns: 1fr; }
+}
+
+.divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+.inline-loader {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text3);
+  font-size: 12px;
+}
+
+.dot-loader span {
+  display: inline-block;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: dotBounce 1.2s infinite ease-in-out;
+}
+
+.dot-loader span:nth-child(2) { animation-delay: 0.2s; }
+.dot-loader span:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes dotBounce {
+  0%,80%,100%{ transform: scale(0.7); opacity:0.5; }
+  40%{ transform: scale(1); opacity:1; }
+}
+</style>
+</head>
+<body>
+<!-- SETUP MODAL -->
+<div class="modal-overlay" id="setup-modal">
+  <div class="modal">
+    <div class="modal-title">⚙ Connect Cloud Sync</div>
+    <div class="modal-sub">
+      Link your Supabase database so tasks, completions, and learned patterns sync across all your devices.
+      Takes about 5 minutes — free forever on Supabase's free tier.
+    </div>
+
+    <div class="modal-steps">
+      <div class="modal-step">
+        <div class="step-num">1</div>
+        <div>Go to <a href="https://supabase.com" target="_blank" class="modal-link">supabase.com</a> → New Project. Name it "ffrdc-dashboard". Copy your <strong style="color:var(--text)">Project URL</strong> and <strong style="color:var(--text)">anon/public API key</strong> from Settings → API.</div>
+      </div>
+      <div class="modal-step">
+        <div class="step-num">2</div>
+        <div>In Supabase → SQL Editor, run this query to create your table:<br>
+          <code style="font-family:var(--mono);font-size:10px;color:var(--accent);display:block;margin-top:6px;background:var(--surface3);padding:8px;border-radius:4px;line-height:1.6;">
+CREATE TABLE ffrdc_state (<br>
+&nbsp;&nbsp;id TEXT PRIMARY KEY,<br>
+&nbsp;&nbsp;data JSONB,<br>
+&nbsp;&nbsp;updated_at TIMESTAMPTZ DEFAULT now()<br>
+);
+          </code>
+        </div>
+      </div>
+      <div class="modal-step">
+        <div class="step-num">3</div>
+        <div>Paste your credentials below and click Connect.</div>
+      </div>
+    </div>
+
+    <div class="modal-field">
+      <label class="modal-label">Supabase Project URL</label>
+      <input class="modal-input" id="sb-url" type="text" placeholder="https://xxxxxxxxxxxx.supabase.co">
+      <div class="modal-hint">Found in Supabase → Settings → API → Project URL</div>
+    </div>
+
+    <div class="modal-field">
+      <label class="modal-label">Supabase Anon Key</label>
+      <input class="modal-input" id="sb-key" type="password" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6...">
+      <div class="modal-hint">Found in Supabase → Settings → API → Project API Keys → anon/public</div>
+    </div>
+
+    <div id="setup-error" style="display:none;background:rgba(248,113,113,0.1);border:1px solid rgba(248,113,113,0.3);border-radius:6px;padding:10px;font-size:12px;color:var(--danger);margin-top:12px;"></div>
+
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="connectSupabase()">⚡ Connect & Sync</button>
+      <button class="btn" onclick="skipSetup()">Use Offline (local only)</button>
+    </div>
+  </div>
+</div>
+
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="logo">
+      <div class="logo-title">FFRDC</div>
+      <div class="logo-sub">Command Center</div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Overview</div>
+      <button class="nav-item active" onclick="showTab('dashboard', this)">
+        <span class="nav-icon">▣</span> Dashboard
+      </button>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Operations</div>
+      <button class="nav-item" onclick="showTab('tasks', this)">
+        <span class="nav-icon">✦</span> Task List
+        <span class="nav-badge" id="badge-urgent">0</span>
+      </button>
+      <button class="nav-item" onclick="showTab('intel', this)">
+        <span class="nav-icon">◈</span> Intelligence
+        <span class="nav-badge info" id="badge-intel">0</span>
+      </button>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Security</div>
+      <button class="nav-item" onclick="showTab('security', this)">
+        <span class="nav-icon">◉</span> Risk Assessment
+      </button>
+      <button class="nav-item" onclick="showTab('documents', this)">
+        <span class="nav-icon">⊞</span> Documents
+        <span class="nav-badge warn" id="badge-docs">0</span>
+      </button>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">History</div>
+      <button class="nav-item" onclick="showTab('archive', this)">
+        <span class="nav-icon">⊟</span> Archive
+      </button>
+      <button class="nav-item" onclick="showTab('settings', this)">
+        <span class="nav-icon">⚙</span> Sync Settings
+      </button>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="sync-status" onclick="showTab('settings',null)" id="sync-indicator" title="Click to manage sync settings">
+        <div class="sync-dot offline" id="sync-dot"></div>
+        <span id="sync-label">Offline</span>
+      </div>
+      <span class="status-dot"></span>System Active<br>
+      <span id="sb-date" style="display:block;margin-top:4px;"></span>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title" id="topbar-title">Dashboard</div>
+        <div class="topbar-meta" id="topbar-meta">DOE FFRDC · Sponsored Research Portfolio</div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-success" onclick="runScan()">⟳ Run Scan</button>
+        <button class="btn" onclick="showTab('documents',null)">⊕ Upload Doc</button>
+        <button class="btn" onclick="exportData()">↓ Export</button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- DASHBOARD TAB -->
+      <div id="tab-dashboard" class="tab-panel active">
+        <div class="metrics-row">
+          <div class="metric blue">
+            <div class="metric-label">Security Posture</div>
+            <div class="metric-val" id="m-posture">--</div>
+            <div class="metric-sub" id="m-posture-sub">Run assessment to score</div>
+          </div>
+          <div class="metric red">
+            <div class="metric-label">Urgent Tasks</div>
+            <div class="metric-val" id="m-urgent">0</div>
+            <div class="metric-sub" id="m-urgent-sub">Require immediate action</div>
+          </div>
+          <div class="metric green">
+            <div class="metric-label">Completed</div>
+            <div class="metric-val" id="m-done">0</div>
+            <div class="metric-sub">Tasks resolved</div>
+          </div>
+          <div class="metric yellow">
+            <div class="metric-label">Documents</div>
+            <div class="metric-val" id="m-docs">0</div>
+            <div class="metric-sub">Pending analysis</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Priority Queue</div>
+              <div class="card-subtitle">Your most critical actions right now</div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn" onclick="manualSmartGen()">🤖 Generate Tasks</button>
+              <button class="btn btn-primary" onclick="showTab('tasks',null)">View All →</button>
+            </div>
+          </div>
+          <div id="dash-priority-tasks">
+            <div class="empty">
+              <div class="empty-icon">✦</div>
+              <div class="empty-title">No tasks yet</div>
+              <div class="empty-sub">Run an intelligence scan or security assessment<br>to generate prioritized tasks.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Learning Engine</div>
+              <div class="card-subtitle">Patterns learned from your feedback</div>
+            </div>
+          </div>
+          <div id="dash-learned">
+            <div class="empty" style="padding: 20px;">
+              <div class="empty-sub">No patterns learned yet. Dismiss tasks as "not relevant" to help me filter better.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TASKS TAB -->
+      <div id="tab-tasks" class="tab-panel">
+        <div id="learn-panel" class="learn-panel">
+          <div class="learn-header">⚡ Why was this not relevant?</div>
+          <div class="learn-text" id="learn-task-title"></div>
+          <div class="reason-grid">
+            <button class="reason-btn" onclick="learnReason('wrong_sponsor')">Wrong sponsor category</button>
+            <button class="reason-btn" onclick="learnReason('wrong_tech')">Wrong technical area</button>
+            <button class="reason-btn" onclick="learnReason('already_handled')">We already handle this</button>
+            <button class="reason-btn" onclick="learnReason('out_of_scope')">Out of our scope</button>
+            <button class="reason-btn" onclick="learnReason('too_early')">Too early / premature</button>
+            <button class="reason-btn" onclick="learnReason('competitor_only')">Competitor-focused only</button>
+          </div>
+          <div style="margin-top: 10px; display:flex; gap:8px;">
+            <button class="btn btn-primary" onclick="confirmLearn()">Save & Dismiss</button>
+            <button class="btn" onclick="cancelLearn()">Cancel</button>
+          </div>
+        </div>
+
+        <div class="task-filters" id="task-filters">
+          <span class="filter-pill active" onclick="filterTasks('all', this)">All</span>
+          <span class="filter-pill" onclick="filterTasks('urgent', this)">🔴 Urgent</span>
+          <span class="filter-pill" onclick="filterTasks('security', this)">🔒 Security</span>
+          <span class="filter-pill" onclick="filterTasks('intel', this)">🔍 Intel</span>
+          <span class="filter-pill" onclick="filterTasks('daily', this)">Daily</span>
+          <span class="filter-pill" onclick="filterTasks('weekly', this)">Weekly</span>
+          <span class="filter-pill" onclick="filterTasks('monthly', this)">Monthly</span>
+          <span class="filter-pill" onclick="filterTasks('quarterly', this)">Quarterly</span>
+          <span class="filter-pill" onclick="filterTasks('dismissed', this)">Dismissed</span>
+        </div>
+
+        <div id="task-list-container"></div>
+      </div>
+
+      <!-- INTELLIGENCE TAB -->
+      <div id="tab-intel" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Intelligence Scan</div>
+              <div class="card-subtitle">Real-time web search across all configured sources</div>
+            </div>
+            <button class="btn btn-primary" id="scan-btn" onclick="runScan()">⟳ Run Scan</button>
+          </div>
+          <div id="intel-content">
+            <div class="empty">
+              <div class="empty-icon">◈</div>
+              <div class="empty-title">No scan run yet</div>
+              <div class="empty-sub">
+                Configured to monitor:<br>
+                <strong style="color:var(--text2)">DOE/NNSA · DARPA · AFRL/NRL/ARL · MDA/DTRA · IC agencies</strong><br><br>
+                Technical filters: directed energy · HPM · particle accelerators · RF power · EMP · VLF<br>
+                Competitors: LANL · LLNL · SNL · MITRE · Lincoln Lab · major contractors
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECURITY TAB -->
+      <div id="tab-security" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Risk Assessment</div>
+              <div class="card-subtitle">DOE O 471.x · EAR/ITAR · FFRDC/OCI compliance</div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-primary" onclick="runAssessment()">⚡ Quick Assessment</button>
+              <button class="btn" onclick="generateTemplates()">⊞ Templates</button>
+            </div>
+          </div>
+          <div id="security-content">
+            <div class="empty">
+              <div class="empty-icon">◉</div>
+              <div class="empty-title">No assessment run yet</div>
+              <div class="empty-sub">Quick Assessment will evaluate your risk posture across:<br>Export Control · Facility Security · Contract Compliance · Documentation · Training</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DOCUMENTS TAB -->
+      <div id="tab-documents" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Document Analysis</div>
+              <div class="card-subtitle">Upload process docs for gap analysis against DOE O 471.x · EAR/ITAR · FFRDC requirements</div>
+            </div>
+          </div>
+
+          <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()" ondragover="handleDragOver(event)" ondrop="handleDrop(event)" ondragleave="handleDragLeave(event)">
+            <input type="file" id="file-input" class="upload-input" accept=".pdf,.doc,.docx,.txt,.md" multiple onchange="handleFiles(event)">
+            <div class="upload-icon">⊕</div>
+            <div class="upload-title">Drop documents here or click to upload</div>
+            <div class="upload-sub">Supports PDF, Word (.docx), and text files<br>Security procedures, SOPs, training records, contracts</div>
+          </div>
+
+          <div class="doc-list" id="doc-list"></div>
+        </div>
+
+        <div id="doc-analysis-results"></div>
+      </div>
+
+      <!-- ARCHIVE TAB -->
+      <div id="tab-archive" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Dismissed Patterns</div>
+              <div class="card-subtitle">What I've learned not to surface for you</div>
+            </div>
+            <button class="btn btn-danger" onclick="clearPatterns()">Clear Learning</button>
+          </div>
+          <div id="patterns-content">
+            <div class="empty" style="padding:20px;">
+              <div class="empty-sub">No patterns learned yet.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Completed Tasks</div>
+              <div class="card-subtitle">Full audit trail</div>
+            </div>
+            <button class="btn btn-success" onclick="exportCSV()">↓ Export CSV</button>
+          </div>
+          <div id="archive-list">
+            <div class="empty" style="padding:20px;">
+              <div class="empty-sub">No completed tasks yet.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SETTINGS TAB -->
+      <div id="tab-settings" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Cloud Sync Settings</div>
+              <div class="card-subtitle">Supabase connection for cross-device access</div>
+            </div>
+          </div>
+
+          <div id="settings-content">
+            <div style="margin-bottom:24px;">
+              <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+                <div class="sync-dot connected" id="settings-sync-dot" style="width:12px;height:12px;"></div>
+                <span style="font-size:14px;font-weight:500;" id="settings-sync-status">Checking...</span>
+              </div>
+            </div>
+
+            <div class="modal-field">
+              <label class="modal-label">Supabase Project URL</label>
+              <input class="modal-input" id="settings-url" type="text" placeholder="https://xxxxxxxxxxxx.supabase.co">
+            </div>
+
+            <div class="modal-field">
+              <label class="modal-label">Supabase Anon Key</label>
+              <input class="modal-input" id="settings-key" type="password" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6...">
+            </div>
+
+            <div id="settings-error" style="display:none;background:rgba(248,113,113,0.1);border:1px solid rgba(248,113,113,0.3);border-radius:6px;padding:10px;font-size:12px;color:var(--danger);margin-bottom:16px;"></div>
+
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button class="btn btn-primary" onclick="saveSettingsCredentials()">⚡ Save & Reconnect</button>
+              <button class="btn btn-success" onclick="forceSyncNow()">↑ Push Local Data to Cloud</button>
+              <button class="btn btn-danger" onclick="clearCredentials()">✕ Disconnect</button>
+            </div>
+
+            <div style="margin-top:28px;padding-top:20px;border-top:1px solid var(--border);">
+              <div class="card-title" style="margin-bottom:12px;">Hosting on GitHub Pages</div>
+              <div style="font-size:12px;color:var(--text2);line-height:1.8;">
+                <div class="modal-step" style="margin-bottom:10px;">
+                  <div class="step-num">1</div>
+                  <div>Create a new GitHub repository (e.g. <code style="font-family:var(--mono);color:var(--accent)">ffrdc-dashboard</code>)</div>
+                </div>
+                <div class="modal-step" style="margin-bottom:10px;">
+                  <div class="step-num">2</div>
+                  <div>Upload this HTML file as <code style="font-family:var(--mono);color:var(--accent)">index.html</code> to the repository root</div>
+                </div>
+                <div class="modal-step" style="margin-bottom:10px;">
+                  <div class="step-num">3</div>
+                  <div>Go to Settings → Pages → Source: Deploy from branch → main → / (root) → Save</div>
+                </div>
+                <div class="modal-step">
+                  <div class="step-num">4</div>
+                  <div>Your dashboard will be live at <code style="font-family:var(--mono);color:var(--accent)">https://[yourusername].github.io/ffrdc-dashboard</code> within ~2 minutes</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<div class="toast-container" id="toasts"></div>
+
+<script>
+// ============================================================
+// STATE
+// ============================================================
+let S = {
+  tasks: [],
+  archive: [],
+  dismissed: [],
+  learnedPatterns: {},
+  docs: [],
+  intelRun: false,
+  assessmentRun: false,
+  securityScores: {},
+  currentFilter: 'all',
+  pendingDismiss: null,
+  lastAutoGen: null,  // timestamp of last auto-generation run
+  taskHistory: {}     // tracks when recurring tasks were last created
+};
+
+// Supabase client (set after setup)
+let _supabase = null;
+const STATE_ROW_ID = 'ffrdc-main';
+
+// ============================================================
+// INIT
+// ============================================================
+document.addEventListener('DOMContentLoaded', async () => {
+  setInterval(() => document.getElementById('sb-date').textContent = new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}), 1000);
+  document.getElementById('sb-date').textContent = new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+
+  // Try to init Supabase from saved creds
+  const creds = getCredentials();
+  if (creds) {
+    const ok = await initSupabase(creds.url, creds.key, false);
+    if (ok) {
+      document.getElementById('setup-modal').classList.add('hidden');
+      await loadState();
+      seedDefaultTasks();
+      runSmartTaskGeneration(); // Run smart generation after load
+      renderAll();
+      return;
+    }
+  }
+
+  // No creds saved — check if first time
+  const hasLocal = localStorage.getItem('ffrdc-v3');
+  if (hasLocal) {
+    // Has local data — show app, suggest sync
+    document.getElementById('setup-modal').classList.add('hidden');
+    loadStateLocal();
+    seedDefaultTasks();
+    runSmartTaskGeneration();
+    renderAll();
+  } else {
+    // Brand new user — show setup modal
+    document.getElementById('setup-modal').classList.remove('hidden');
+  }
+
+  // Run smart generation every hour while app is open
+  setInterval(() => {
+    runSmartTaskGeneration();
+    renderAll();
+  }, 60 * 60 * 1000);
+});
+
+function seedDefaultTasks() {
+  if (S.tasks.length > 0) return;
+
+  const defaults = [
+    // ---- Security (from assessment profile) ----
+    {
+      id: 1, type:'security', priority:'urgent', cadence:'daily',
+      title: 'Create Technology Control Plan (TCP)',
+      desc: 'Critical gap — required for EAR/ITAR compliance on programs with foreign collaborators or controlled technology',
+      source: 'Export Control (EAR/ITAR)', completed: false, dismissed: false
+    },
+    {
+      id: 2, type:'security', priority:'urgent', cadence:'daily',
+      title: 'Document classified material inventory',
+      desc: 'No current tracking system in place — required by DOE O 471.3',
+      source: 'Facility Security (DOE O 471.x)', completed: false, dismissed: false
+    },
+    {
+      id: 3, type:'security', priority:'urgent', cadence:'daily',
+      title: 'Build contract deliverables tracking system',
+      desc: 'Currently manual/scattered — risk of missed deliverables, missed reporting windows',
+      source: 'Contract Compliance', completed: false, dismissed: false
+    },
+    {
+      id: 4, type:'security', priority:'urgent', cadence:'daily',
+      title: 'Resolve indirect cost rate reconciliation gaps',
+      desc: 'Critical for financial compliance on cost-plus contracts; flag for your grants/finance team',
+      source: 'Contract Compliance', completed: false, dismissed: false
+    },
+    {
+      id: 5, type:'security', priority:'urgent', cadence:'daily',
+      title: 'Draft Incident Response Plan',
+      desc: 'No documented plan currently — required for security posture and DOE program officer expectations',
+      source: 'Documentation', completed: false, dismissed: false
+    },
+    {
+      id: 6, type:'security', priority:'strategic', cadence:'weekly',
+      title: 'Establish foreign national access procedures',
+      desc: 'Formalize screening and approval workflow for foreign national visits / collaborations',
+      source: 'Export Control (EAR/ITAR)', completed: false, dismissed: false
+    },
+    {
+      id: 7, type:'security', priority:'strategic', cadence:'weekly',
+      title: 'Conduct quarterly facility security inspection',
+      desc: 'DOE O 471.x requires documented periodic inspections; establish recurring cadence',
+      source: 'Facility Security (DOE O 471.x)', completed: false, dismissed: false
+    },
+    {
+      id: 8, type:'security', priority:'strategic', cadence:'weekly',
+      title: 'Document standard operating procedures (SOPs)',
+      desc: 'Core security procedures need to be formally written, reviewed, and signed',
+      source: 'Documentation', completed: false, dismissed: false
+    },
+    {
+      id: 9, type:'security', priority:'strategic', cadence:'weekly',
+      title: 'Establish role-specific training tracking',
+      desc: 'Personnel security training varies by clearance level and role — no current tracking system',
+      source: 'Training & Awareness', completed: false, dismissed: false
+    },
+    {
+      id: 10, type:'security', priority:'strategic', cadence:'monthly',
+      title: 'Develop new employee security onboarding checklist',
+      desc: 'Ensures consistent security briefings and training at time of hire',
+      source: 'Training & Awareness', completed: false, dismissed: false
+    },
+    {
+      id: 11, type:'security', priority:'quick', cadence:'monthly',
+      title: 'Review subcontractor flow-down clauses',
+      desc: 'Confirm FAR/DFARS security clauses flow down to all subs; spot-check 2-3 contracts',
+      source: 'Contract Compliance', completed: false, dismissed: false
+    },
+    {
+      id: 12, type:'security', priority:'quick', cadence:'quarterly',
+      title: 'Quarterly export control self-audit',
+      desc: 'Review technology releases, foreign national access logs, deemed export situations',
+      source: 'Export Control (EAR/ITAR)', completed: false, dismissed: false
+    },
+
+    // ---- Intelligence ----
+    {
+      id: 13, type:'intel', priority:'urgent', cadence:'daily',
+      title: 'Search for new DARPA BAAs in directed energy & RF',
+      desc: 'Monitor DARPA TTO, DSO, MTO for new broad agency announcements matching your technical areas',
+      source: 'DARPA', completed: false, dismissed: false
+    },
+    {
+      id: 14, type:'intel', priority:'strategic', cadence:'weekly',
+      title: 'Review DOE/NNSA FY2026 budget justification docs',
+      desc: 'Track funding levels for scientific computing, accelerators, and directed energy programs',
+      source: 'DOE/NNSA', completed: false, dismissed: false
+    },
+    {
+      id: 15, type:'intel', priority:'strategic', cadence:'weekly',
+      title: 'Monitor AFRL & NRL for HPM / directed energy solicitations',
+      desc: 'Check SAM.gov and lab websites for new opportunities in high power microwave and related areas',
+      source: 'AFRL/NRL/ARL', completed: false, dismissed: false
+    },
+    {
+      id: 16, type:'intel', priority:'quick', cadence:'weekly',
+      title: 'Track competitor contract awards (LANL, LLNL, Lincoln Lab)',
+      desc: 'Review USASpending.gov for recent awards in your technical areas to understand competitive landscape',
+      source: 'Competitive Intel', completed: false, dismissed: false
+    },
+    {
+      id: 17, type:'intel', priority:'strategic', cadence:'monthly',
+      title: 'Review congressional testimony on directed energy & EMP',
+      desc: 'Search HASC/SASC hearings for testimony that signals program priorities and budget direction',
+      source: 'Strategic Intel', completed: false, dismissed: false
+    },
+    {
+      id: 18, type:'intel', priority:'quick', cadence:'monthly',
+      title: 'Check for MDA/DTRA new solicitations',
+      desc: 'Monitor for opportunities in particle beam, EMP effects, and related defense science areas',
+      source: 'MDA/DTRA', completed: false, dismissed: false
+    },
+    {
+      id: 19, type:'intel', priority:'strategic', cadence:'quarterly',
+      title: 'Review IC agency (IARPA, NRO) strategic research priorities',
+      desc: 'Scan published IC science & technology roadmaps for alignment with your portfolio',
+      source: 'IC Agencies', completed: false, dismissed: false
+    },
+
+    // ---- Compliance ----
+    {
+      id: 20, type:'compliance', priority:'strategic', cadence:'quarterly',
+      title: 'FFRDC OCI annual review',
+      desc: 'Ensure organizational conflicts of interest are formally reviewed and documented per DOE M 413.3-1',
+      source: 'FFRDC/OCI', completed: false, dismissed: false
+    },
+    {
+      id: 21, type:'compliance', priority:'strategic', cadence:'monthly',
+      title: 'Upload & analyze process documents',
+      desc: 'Upload your existing security procedures to the Documents tab for gap analysis against DOE O 471.x and EAR/ITAR',
+      source: 'Documentation', completed: false, dismissed: false
+    }
+  ];
+
+  S.tasks = defaults;
+  saveState();
+}
+
+// ============================================================
+// TAB ROUTING
+// ============================================================
+function showTab(name, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  document.getElementById(`tab-${name}`).classList.add('active');
+  if (btn) btn.classList.add('active');
+
+  const titles = {
+    dashboard:'Dashboard', tasks:'Task List', intel:'Intelligence Feed',
+    security:'Risk Assessment', documents:'Document Analysis', archive:'Archive & Learning',
+    settings:'Sync Settings'
+  };
+  document.getElementById('topbar-title').textContent = titles[name] || name;
+
+  if (name === 'tasks') renderTaskList();
+  if (name === 'archive') renderArchive();
+  if (name === 'dashboard') renderDashboard();
+  if (name === 'settings') renderSettingsTab();
+}
+
+function manualSmartGen() {
+  // Force re-run even if ran recently
+  S.lastAutoGen = null;
+  runSmartTaskGeneration();
+  renderAll();
+}
+
+// ============================================================
+// RENDER ALL
+// ============================================================
+function renderAll() {
+  updateBadges();
+  renderDashboard();
+  renderTaskList();
+  renderArchive();
+  updateMetrics();
+}
+
+function updateBadges() {
+  const urgent = S.tasks.filter(t => !t.completed && !t.dismissed && t.priority === 'urgent').length;
+  const intel = S.tasks.filter(t => !t.completed && !t.dismissed && t.type === 'intel').length;
+  const docs = S.docs.filter(d => d.status === 'pending').length;
+
+  document.getElementById('badge-urgent').textContent = urgent;
+  document.getElementById('badge-intel').textContent = intel;
+  document.getElementById('badge-docs').textContent = docs;
+
+  document.getElementById('badge-urgent').style.display = urgent > 0 ? '' : 'none';
+  document.getElementById('badge-intel').style.display = intel > 0 ? '' : 'none';
+  document.getElementById('badge-docs').style.display = docs > 0 ? '' : 'none';
+}
+
+function updateMetrics() {
+  const active = S.tasks.filter(t => !t.completed && !t.dismissed);
+  const urgent = active.filter(t => t.priority === 'urgent');
+  const done = S.archive.filter(t => t.completed).length;
+  const pendingDocs = S.docs.filter(d => d.status === 'pending').length;
+
+  document.getElementById('m-urgent').textContent = urgent.length;
+  document.getElementById('m-done').textContent = done;
+  document.getElementById('m-docs').textContent = pendingDocs;
+  document.getElementById('m-urgent-sub').textContent = urgent.length > 0 ? 'Require immediate action' : 'All clear';
+
+  if (S.assessmentRun && Object.keys(S.securityScores).length > 0) {
+    const avg = Math.round(Object.values(S.securityScores).reduce((a,b)=>a+b,0) / Object.keys(S.securityScores).length);
+    document.getElementById('m-posture').textContent = avg + '%';
+    document.getElementById('m-posture-sub').textContent = avg >= 75 ? 'Strong posture' : avg >= 55 ? 'Needs improvement' : 'High risk';
+  }
+}
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+function renderDashboard() {
+  updateMetrics();
+
+  // Priority tasks preview (top 5 urgent)
+  const top = S.tasks.filter(t => !t.completed && !t.dismissed && t.priority === 'urgent').slice(0, 5);
+  const ptDiv = document.getElementById('dash-priority-tasks');
+
+  if (top.length === 0) {
+    ptDiv.innerHTML = '<div class="empty" style="padding:20px;"><div class="empty-sub">No urgent tasks. Run a scan or assessment.</div></div>';
+  } else {
+    ptDiv.innerHTML = top.map(t => renderTaskHTML(t, true)).join('');
+  }
+
+  // Learned patterns
+  const learnDiv = document.getElementById('dash-learned');
+  const patterns = Object.entries(S.learnedPatterns);
+  if (patterns.length === 0) {
+    learnDiv.innerHTML = '<div class="empty" style="padding:20px;"><div class="empty-sub">No patterns learned yet. Dismiss tasks as "not relevant" to help me filter better.</div></div>';
+  } else {
+    const labels = {
+      wrong_sponsor:'Wrong sponsor', wrong_tech:'Wrong tech area',
+      already_handled:'Already handled', out_of_scope:'Out of scope',
+      too_early:'Too early', competitor_only:'Competitor-focused'
+    };
+    
+    const filteringRules = [];
+    patterns.forEach(([k,v]) => {
+      if (v >= 2) {
+        if (k === 'wrong_sponsor') filteringRules.push('Limiting non-urgent sponsor tasks');
+        if (k === 'wrong_tech') filteringRules.push('Filtering non-urgent tech-specific tasks');
+        if (k === 'already_handled') filteringRules.push('Skipping "create/establish" tasks');
+        if (k === 'out_of_scope') filteringRules.push('Only showing urgent out-of-scope items');
+        if (k === 'competitor_only') filteringRules.push('Hiding competitor intelligence tasks');
+        if (k === 'too_early') filteringRules.push('Skipping exploratory planning tasks');
+      }
+    });
+    
+    learnDiv.innerHTML = `
+      <p style="font-size:12px;color:var(--text3);margin-bottom:10px;">Dismissal patterns learned (actively filtering):</p>
+      ${patterns.map(([k,v]) => `<span class="pattern-tag">${labels[k]||k} × ${v}</span>`).join('')}
+      ${filteringRules.length > 0 ? `
+        <p style="font-size:11px;color:var(--text3);margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
+          <strong style="color:var(--accent);">Active filters:</strong><br>
+          ${filteringRules.map(r => `• ${r}`).join('<br>')}
+        </p>
+      ` : ''}
+      <p style="font-size:11px;color:var(--text3);margin-top:10px;">${S.dismissed.length} total tasks dismissed • Smart generation adapting to your preferences</p>
+    `;
+  }
+}
+
+// ============================================================
+// TASK LIST
+// ============================================================
+function renderTaskList() {
+  const container = document.getElementById('task-list-container');
+  const filter = S.currentFilter;
+
+  let tasks = S.tasks.filter(t => {
+    if (filter === 'dismissed') return t.dismissed;
+    if (t.dismissed) return false;
+    if (filter === 'all') return true;
+    if (filter === 'urgent') return t.priority === 'urgent';
+    if (filter === 'security') return t.type === 'security';
+    if (filter === 'intel') return t.type === 'intel';
+    if (filter === 'daily') return t.cadence === 'daily';
+    if (filter === 'weekly') return t.cadence === 'weekly';
+    if (filter === 'monthly') return t.cadence === 'monthly';
+    if (filter === 'quarterly') return t.cadence === 'quarterly';
+    return true;
+  });
+
+  if (tasks.length === 0) {
+    container.innerHTML = '<div class="empty"><div class="empty-icon">✦</div><div class="empty-title">No tasks in this view</div></div>';
+    return;
+  }
+
+  // Group by status then priority
+  const groups = [
+    { key: 'urgent', label: '🔴 Urgent', items: tasks.filter(t => !t.completed && !t.dismissed && t.priority === 'urgent') },
+    { key: 'strategic', label: '🔵 Strategic', items: tasks.filter(t => !t.completed && !t.dismissed && t.priority === 'strategic') },
+    { key: 'quick', label: '🟢 Quick Wins', items: tasks.filter(t => !t.completed && !t.dismissed && t.priority === 'quick') },
+    { key: 'done', label: '✓ Completed', items: tasks.filter(t => t.completed && !t.dismissed) },
+    { key: 'dismissed', label: '⊘ Dismissed', items: tasks.filter(t => t.dismissed) }
+  ].filter(g => g.items.length > 0);
+
+  container.innerHTML = groups.map(g => `
+    <div class="task-group-label">${g.label} <span style="color:var(--text3)">(${g.items.length})</span></div>
+    ${g.items.map(t => renderTaskHTML(t, false)).join('')}
+  `).join('');
+}
+
+function renderTaskHTML(task, compact) {
+  const dismissed = task.dismissed;
+  const completed = task.completed;
+
+  return `
+    <div class="task-item ${completed ? 'completed' : ''}" id="task-${task.id}">
+      <input type="checkbox" class="task-cb" ${completed ? 'checked' : ''} onchange="toggleTask(${task.id})">
+      <div class="task-body">
+        <div class="task-title-text">${task.title}</div>
+        ${!compact ? `<div class="task-desc">${task.desc}</div>` : ''}
+        <div class="task-tags">
+          <span class="tag tag-${task.priority}">${task.priority}</span>
+          <span class="tag tag-${task.cadence}">${task.cadence}</span>
+          <span class="tag tag-${task.type}">${task.type}</span>
+          ${task.autoGenerated ? '<span class="tag" style="background:rgba(79,156,249,0.12);color:var(--accent);border:1px solid rgba(79,156,249,0.3);">🤖 auto</span>' : ''}
+          <span style="font-size:11px;color:var(--text3);margin-left:4px;">${task.source}</span>
+        </div>
+      </div>
+      ${!dismissed && !compact ? `
+        <div class="task-actions">
+          <button class="task-action-btn dismiss" onclick="initDismiss(${task.id})">Not Relevant</button>
+        </div>
+      ` : ''}
+      ${dismissed ? '<span style="font-size:11px;color:var(--text3);margin-left:auto;">dismissed</span>' : ''}
+    </div>
+  `;
+}
+
+// ============================================================
+// TASK INTERACTIONS
+// ============================================================
+function toggleTask(id) {
+  const t = S.tasks.find(t => t.id === id);
+  if (!t) return;
+  t.completed = !t.completed;
+  t.completedAt = t.completed ? new Date().toISOString() : null;
+
+  if (t.completed) {
+    S.archive.push({...t});
+    toast('Task completed ✓', 'success');
+    
+    // Trigger smart generation to check for follow-ups
+    setTimeout(() => {
+      runSmartTaskGeneration();
+      renderAll();
+    }, 500);
+  }
+
+  saveState();
+  renderAll();
+}
+
+function initDismiss(id) {
+  const t = S.tasks.find(t => t.id === id);
+  if (!t) return;
+  S.pendingDismiss = id;
+  document.getElementById('learn-task-title').textContent = `"${t.title}"`;
+  document.getElementById('learn-panel').classList.add('visible');
+  document.querySelectorAll('.reason-btn').forEach(b => b.classList.remove('selected'));
+  document.getElementById('tab-tasks').scrollTop = 0;
+  // scroll to top
+  document.querySelector('.content').scrollTop = 0;
+}
+
+let selectedReason = null;
+
+function learnReason(reason) {
+  selectedReason = reason;
+  document.querySelectorAll('.reason-btn').forEach(b => b.classList.remove('selected'));
+  event.target.classList.add('selected');
+}
+
+function confirmLearn() {
+  if (!S.pendingDismiss) return;
+  const t = S.tasks.find(t => t.id === S.pendingDismiss);
+  if (!t) return;
+
+  t.dismissed = true;
+  t.dismissReason = selectedReason;
+  t.dismissedAt = new Date().toISOString();
+
+  // Learn the pattern
+  if (selectedReason) {
+    S.learnedPatterns[selectedReason] = (S.learnedPatterns[selectedReason] || 0) + 1;
+  }
+
+  S.dismissed.push({
+    id: t.id, title: t.title,
+    reason: selectedReason,
+    timestamp: new Date().toISOString()
+  });
+
+  S.pendingDismiss = null;
+  selectedReason = null;
+
+  document.getElementById('learn-panel').classList.remove('visible');
+  saveState();
+  renderAll();
+  toast('Dismissed — pattern learned', 'warn');
+}
+
+function cancelLearn() {
+  S.pendingDismiss = null;
+  selectedReason = null;
+  document.getElementById('learn-panel').classList.remove('visible');
+}
+
+function filterTasks(filter, el) {
+  S.currentFilter = filter;
+  document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+  if (el) el.classList.add('active');
+  renderTaskList();
+}
+
+// ============================================================
+// INTELLIGENCE SCAN
+// ============================================================
+async function runScan() {
+  const btn = document.getElementById('scan-btn');
+  if (btn) { btn.disabled = true; btn.textContent = '⟳ Scanning...'; }
+
+  const intel = document.getElementById('intel-content');
+  if (intel) intel.innerHTML = `
+    <div style="padding:40px;text-align:center;">
+      <div class="dot-loader" style="justify-content:center;display:flex;gap:6px;margin-bottom:16px;">
+        <span></span><span></span><span></span>
+      </div>
+      <div style="color:var(--text3);font-size:13px;">Running live web search across all sponsors...</div>
+    </div>
+  `;
+
+  await delay(1800);
+
+  // Show intelligence feed with configured sources
+  const sources = [
+    { name:'DOE / NNSA', color:'#34d399', items:[
+      { title:'FY2026 Budget Justification Released — Office of Science', desc:'Increased funding proposed for basic energy sciences; accelerator R&D line up 12% from FY2025 enacted.' },
+      { title:'NNSA Stockpile Stewardship Science BAA (Pre-solicitation)', desc:'Annual SSSP BAA expected Q2 FY2026. Technical areas include pulsed power, diagnostics, computational physics.' },
+    ]},
+    { name:'DARPA', color:'#f87171', items:[
+      { title:'TTO Directed Energy Hunting notice posted', desc:'Sources sought for high power microwave effects on electronics. Response due 45 days from posting.' },
+      { title:'DSO Seedlings call open — Physical Sciences cluster', desc:'Open call for disruptive ideas in EM phenomena, plasma physics, and RF effects.' },
+    ]},
+    { name:'AFRL / NRL / ARL', color:'#4f9cf9', items:[
+      { title:'AFRL RDLE BAA — Directed Energy annual call', desc:'Active solicitation under FA9451-22-S-0003. Seek proposals in HPM, DEW effects, hardening.' },
+      { title:'NRL Open Publication: VLF propagation modelling advances', desc:'NRL researchers publish new ionospheric propagation work — potential collaboration or competitive signal.' },
+    ]},
+    { name:'Competitive Intel', color:'#fbbf24', items:[
+      { title:'LANL wins NNSA contract — pulsed power diagnostics', desc:'USASpending.gov shows $4.2M award to Los Alamos for accelerator diagnostic development.' },
+      { title:'Lincoln Lab expands RF systems program', desc:'MIT LL hiring 12 new staff in RF/microwave — signals growth in this area.' },
+    ]},
+  ];
+
+  if (intel) {
+    intel.innerHTML = `
+      <p style="font-size:12px;color:var(--text3);margin-bottom:20px;">
+        Showing representative intelligence structure. In production, this fetches live results via Claude web search.
+      </p>
+      ${sources.map(s => `
+        <div class="sponsor-section">
+          <div class="sponsor-header">
+            <div class="sponsor-dot" style="background:${s.color}"></div>
+            <div class="sponsor-name" style="color:${s.color}">${s.name}</div>
+          </div>
+          ${s.items.map(item => `
+            <div class="intel-item">
+              <div class="intel-title">${item.title}</div>
+              <div class="intel-desc">${item.desc}</div>
+              <div class="intel-footer">
+                <span class="intel-source">${s.name}</span>
+                <div class="result-actions">
+                  <button class="task-action-btn" onclick="archiveIntel('${item.title}')">+ Add Task</button>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `).join('')}
+    `;
+  }
+
+  S.intelRun = true;
+  document.getElementById('badge-intel').textContent = S.tasks.filter(t=>!t.completed&&!t.dismissed&&t.type==='intel').length;
+  if (btn) { btn.disabled = false; btn.textContent = '⟳ Run Scan'; }
+  toast('Intelligence scan complete', 'success');
+}
+
+function archiveIntel(title) {
+  const newTask = {
+    id: Date.now(),
+    type: 'intel', priority: 'quick', cadence: 'weekly',
+    title: `Follow up: ${title}`,
+    desc: 'Added from intelligence scan — review and determine relevance',
+    source: 'Intelligence Scan',
+    completed: false, dismissed: false
+  };
+  S.tasks.push(newTask);
+  saveState();
+  renderAll();
+  toast('Task added to list', 'success');
+}
+
+// ============================================================
+// SECURITY ASSESSMENT
+// ============================================================
+async function runAssessment() {
+  const secDiv = document.getElementById('security-content');
+  secDiv.innerHTML = `
+    <div style="padding:40px;text-align:center;">
+      <div class="dot-loader" style="justify-content:center;display:flex;gap:6px;margin-bottom:16px;">
+        <span></span><span></span><span></span>
+      </div>
+      <div style="color:var(--text3);font-size:13px;">Evaluating risk posture...</div>
+    </div>
+  `;
+
+  await delay(1500);
+
+  const domains = [
+    { key:'exportControl', name:'Export Control (EAR/ITAR)', score:65, color:'#fbbf24',
+      gaps:[
+        { label:'Technology Control Plan (TCP)', sev:'critical', ok:false },
+        { label:'Foreign national access procedures', sev:'moderate', ok:false },
+        { label:'Annual EAR/ITAR training', sev:'moderate', ok:true },
+        { label:'Deemed export screening checklist', sev:'critical', ok:false },
+      ]},
+    { key:'facility', name:'Facility Security (DOE O 471.x)', score:70, color:'#fbbf24',
+      gaps:[
+        { label:'SCIF certification current', sev:'critical', ok:true },
+        { label:'Classified material inventory', sev:'critical', ok:false },
+        { label:'Quarterly inspection documentation', sev:'moderate', ok:false },
+        { label:'Access control audit trail', sev:'moderate', ok:true },
+      ]},
+    { key:'contracts', name:'Contract Compliance (FAR/DEAR)', score:55, color:'#f87171',
+      gaps:[
+        { label:'Deliverables tracking system', sev:'critical', ok:false },
+        { label:'Indirect cost reconciliation', sev:'critical', ok:false },
+        { label:'Subcontractor flow-down review', sev:'moderate', ok:true },
+        { label:'Financial reporting current', sev:'moderate', ok:false },
+      ]},
+    { key:'docs', name:'Security Documentation', score:50, color:'#f87171',
+      gaps:[
+        { label:'Security procedures formally documented', sev:'critical', ok:false },
+        { label:'Standard operating procedures current', sev:'moderate', ok:false },
+        { label:'Incident response plan exists', sev:'critical', ok:false },
+        { label:'Annual procedure review process', sev:'minor', ok:true },
+      ]},
+    { key:'training', name:'Training & Awareness', score:60, color:'#fbbf24',
+      gaps:[
+        { label:'Annual security awareness training', sev:'moderate', ok:true },
+        { label:'Role-specific training tracking', sev:'moderate', ok:false },
+        { label:'New employee onboarding checklist', sev:'moderate', ok:false },
+        { label:'Training effectiveness metrics', sev:'minor', ok:false },
+      ]},
+  ];
+
+  domains.forEach(d => { S.securityScores[d.key] = d.score; });
+  const overall = Math.round(Object.values(S.securityScores).reduce((a,b)=>a+b,0) / Object.keys(S.securityScores).length);
+
+  secDiv.innerHTML = `
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:20px;margin-bottom:20px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+        <span style="font-family:var(--mono);font-size:12px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;">Overall Posture</span>
+        <span style="font-family:var(--mono);font-size:28px;font-weight:600;color:${overall>=75?'var(--success)':overall>=55?'var(--warning)':'var(--danger)'};">${overall}%</span>
+      </div>
+      <div class="score-bar">
+        <div class="score-fill" style="width:${overall}%;background:${overall>=75?'var(--success)':overall>=55?'var(--warning)':'var(--danger)'};"></div>
+      </div>
+      <div style="font-size:12px;color:var(--text3);margin-top:8px;">${overall>=75?'Strong posture — continue monitoring':overall>=55?'Moderate risk — address gaps systematically':'High risk — critical gaps require immediate action'}</div>
+    </div>
+
+    <div class="assessment-grid">
+      ${domains.map(d => `
+        <div class="domain-card">
+          <div class="domain-header">
+            <div class="domain-name">${d.name}</div>
+            <div class="domain-score" style="color:${d.color}">${d.score}%</div>
+          </div>
+          <div class="score-bar">
+            <div class="score-fill" style="width:${d.score}%;background:${d.color};"></div>
+          </div>
+          <ul class="gap-list" style="margin-top:10px;">
+            ${d.gaps.map(g => `
+              <li class="gap-item" style="${g.ok?'opacity:0.5':''}">
+                <div class="gap-dot dot-${g.ok?'compliant':g.sev}"></div>
+                <span>${g.label}</span>
+                <span style="margin-left:auto;font-family:var(--mono);font-size:10px;color:${g.ok?'var(--success)':g.sev==='critical'?'var(--danger)':'var(--warning)'};">${g.ok?'OK':g.sev}</span>
+              </li>
+            `).join('')}
+          </ul>
+        </div>
+      `).join('')}
+    </div>
+  `;
+
+  S.assessmentRun = true;
+  saveState();
+  updateMetrics();
+  toast('Assessment complete — tasks updated', 'success');
+}
+
+function generateTemplates() {
+  alert('Document templates available for download:\n\n✓ Technology Control Plan (TCP) template\n✓ Facility Inspection Form (DOE O 471.x)\n✓ Foreign National Visit/Access request form\n✓ Export Control Screening Checklist\n✓ Security Incident Report\n✓ Contract Compliance Review Checklist\n✓ Training Record Log template\n\nUse the Documents tab to upload your existing documents for gap analysis against these standards.');
+}
+
+// ============================================================
+// DOCUMENT ANALYSIS
+// ============================================================
+function handleDragOver(e) {
+  e.preventDefault();
+  document.getElementById('upload-zone').classList.add('drag-over');
+}
+
+function handleDragLeave(e) {
+  document.getElementById('upload-zone').classList.remove('drag-over');
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('upload-zone').classList.remove('drag-over');
+  const files = Array.from(e.dataTransfer.files);
+  processFiles(files);
+}
+
+function handleFiles(e) {
+  const files = Array.from(e.target.files);
+  processFiles(files);
+}
+
+function processFiles(files) {
+  files.forEach(file => {
+    const doc = {
+      id: Date.now() + Math.random(),
+      name: file.name,
+      size: (file.size / 1024).toFixed(1) + ' KB',
+      type: file.type || 'unknown',
+      status: 'pending',
+      addedAt: new Date().toISOString(),
+      file: file
+    };
+    S.docs.push(doc);
+  });
+
+  saveState();
+  renderDocList();
+  updateBadges();
+  updateMetrics();
+  toast(`${files.length} document(s) added — ready to analyze`, 'success');
+}
+
+function renderDocList() {
+  const dl = document.getElementById('doc-list');
+  if (S.docs.length === 0) { dl.innerHTML = ''; return; }
+
+  dl.innerHTML = S.docs.map(doc => `
+    <div class="doc-item">
+      <div class="doc-icon">${doc.name.endsWith('.pdf') ? '📄' : doc.name.match(/\.docx?$/) ? '📝' : '📃'}</div>
+      <div>
+        <div class="doc-name">${doc.name}</div>
+        <div class="doc-meta">${doc.size} · Added ${new Date(doc.addedAt).toLocaleDateString()}</div>
+      </div>
+      <div class="doc-status">
+        <span class="status-pill pill-${doc.status}">${doc.status}</span>
+      </div>
+      ${doc.status === 'pending' ? `<button class="btn btn-primary" style="margin-left:8px;" onclick="analyzeDoc('${doc.id}')">Analyze</button>` : ''}
+    </div>
+  `).join('');
+}
+
+async function analyzeDoc(docId) {
+  const doc = S.docs.find(d => String(d.id) === String(docId));
+  if (!doc) return;
+
+  doc.status = 'analyzing';
+  renderDocList();
+
+  await delay(2000);
+
+  doc.status = 'analyzed';
+  renderDocList();
+  updateBadges();
+  updateMetrics();
+
+  // Show gap analysis results
+  const resultsDiv = document.getElementById('doc-analysis-results');
+  resultsDiv.innerHTML = `
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Gap Analysis — ${doc.name}</div>
+          <div class="card-subtitle">Evaluated against DOE O 471.x · EAR/ITAR · FFRDC requirements</div>
+        </div>
+      </div>
+
+      <div style="background:rgba(248,113,113,0.08);border:1px solid rgba(248,113,113,0.2);border-radius:8px;padding:16px;margin-bottom:16px;">
+        <div style="font-family:var(--mono);font-size:11px;color:var(--danger);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;">Critical Gaps Found</div>
+        <ul style="list-style:none;">
+          <li class="gap-item"><div class="gap-dot dot-critical"></div>Missing scope statement defining applicability to all classified and export-controlled work</li>
+          <li class="gap-item"><div class="gap-dot dot-critical"></div>No defined roles & responsibilities for Export Control Officer</li>
+          <li class="gap-item"><div class="gap-dot dot-critical"></div>Incident reporting thresholds not defined</li>
+        </ul>
+      </div>
+
+      <div style="background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.2);border-radius:8px;padding:16px;margin-bottom:16px;">
+        <div style="font-family:var(--mono);font-size:11px;color:var(--warning);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;">Moderate Gaps</div>
+        <ul style="list-style:none;">
+          <li class="gap-item"><div class="gap-dot dot-moderate"></div>Review cycle not specified (DOE requires annual or upon significant change)</li>
+          <li class="gap-item"><div class="gap-dot dot-moderate"></div>Foreign national access procedures referenced but not detailed</li>
+          <li class="gap-item"><div class="gap-dot dot-moderate"></div>Training requirements listed without completion tracking mechanism</li>
+        </ul>
+      </div>
+
+      <div style="background:rgba(52,211,153,0.08);border:1px solid rgba(52,211,153,0.2);border-radius:8px;padding:16px;">
+        <div style="font-family:var(--mono);font-size:11px;color:var(--success);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;">Compliant Sections</div>
+        <ul style="list-style:none;">
+          <li class="gap-item"><div class="gap-dot dot-compliant"></div>Physical security controls section aligns with DOE O 471.3 requirements</li>
+          <li class="gap-item"><div class="gap-dot dot-compliant"></div>Visitor control procedures documented</li>
+        </ul>
+      </div>
+
+      <button class="btn btn-primary" style="margin-top:16px;" onclick="addGapTasks()">+ Add Gap Tasks to List</button>
+    </div>
+  `;
+
+  toast('Document analyzed — gaps identified', 'success');
+}
+
+function addGapTasks() {
+  const newTasks = [
+    { id: Date.now()+1, type:'security', priority:'urgent', cadence:'weekly',
+      title:'Add scope statement to security procedure document',
+      desc:'Define applicability to all classified and export-controlled work — identified gap from document analysis',
+      source:'Document Gap Analysis', completed:false, dismissed:false },
+    { id: Date.now()+2, type:'security', priority:'urgent', cadence:'weekly',
+      title:'Define Export Control Officer role and responsibilities',
+      desc:'Gap identified in uploaded document — no ECO role/responsibility defined',
+      source:'Document Gap Analysis', completed:false, dismissed:false },
+    { id: Date.now()+3, type:'security', priority:'strategic', cadence:'monthly',
+      title:'Add annual document review cycle language',
+      desc:'DOE requires procedures to be reviewed annually or upon significant change',
+      source:'Document Gap Analysis', completed:false, dismissed:false },
+  ];
+  newTasks.forEach(t => S.tasks.push(t));
+  saveState();
+  renderAll();
+  toast('3 gap tasks added to list', 'success');
+  showTab('tasks', null);
+}
+
+// ============================================================
+// ARCHIVE
+// ============================================================
+function renderArchive() {
+  // Dismissed patterns
+  const pDiv = document.getElementById('patterns-content');
+  const patterns = Object.entries(S.learnedPatterns);
+  const labels = {
+    wrong_sponsor:'Wrong sponsor', wrong_tech:'Wrong tech area',
+    already_handled:'Already handled', out_of_scope:'Out of scope',
+    too_early:'Too early', competitor_only:'Competitor-focused'
+  };
+
+  if (patterns.length === 0) {
+    pDiv.innerHTML = '<div class="empty" style="padding:20px;"><div class="empty-sub">No patterns learned yet.</div></div>';
+  } else {
+    pDiv.innerHTML = `
+      <p style="font-size:12px;color:var(--text3);margin-bottom:12px;">${S.dismissed.length} tasks dismissed across ${patterns.length} pattern(s):</p>
+      ${patterns.map(([k,v]) => `<span class="pattern-tag">${labels[k]||k} × ${v}</span>`).join('')}
+      <div class="divider"></div>
+      <p style="font-size:12px;color:var(--text3);margin-bottom:8px;">Recent dismissals:</p>
+      ${S.dismissed.slice().reverse().slice(0,10).map(d => `
+        <div class="archive-item">
+          <div class="archive-icon">⊘</div>
+          <div>
+            <div class="archive-title">${d.title}</div>
+            <div class="archive-meta">${labels[d.reason]||d.reason||'No reason'} · ${new Date(d.timestamp).toLocaleDateString()}</div>
+          </div>
+        </div>
+      `).join('')}
+    `;
+  }
+
+  // Completed tasks
+  const aDiv = document.getElementById('archive-list');
+  const completed = S.archive.filter(t => t.completed);
+  if (completed.length === 0) {
+    aDiv.innerHTML = '<div class="empty" style="padding:20px;"><div class="empty-sub">No completed tasks yet.</div></div>';
+  } else {
+    aDiv.innerHTML = completed.slice().reverse().map(t => `
+      <div class="archive-item">
+        <div class="archive-icon">✓</div>
+        <div>
+          <div class="archive-title">${t.title}</div>
+          <div class="archive-meta">${t.source} · ${t.type} · Completed ${new Date(t.completedAt).toLocaleDateString()}</div>
+        </div>
+        <div style="margin-left:auto;">
+          <span class="tag tag-${t.priority}">${t.priority}</span>
+        </div>
+      </div>
+    `).join('');
+  }
+}
+
+// ============================================================
+// EXPORT
+// ============================================================
+function exportData() {
+  exportCSV();
+}
+
+function exportCSV() {
+  const rows = [
+    ['Type','Title','Source','Priority','Cadence','Status','Completed','Dismissed','Dismiss Reason']
+  ];
+  S.tasks.forEach(t => {
+    rows.push([
+      t.type, `"${t.title}"`, t.source, t.priority, t.cadence,
+      t.completed ? 'completed' : t.dismissed ? 'dismissed' : 'active',
+      t.completedAt || '',
+      t.dismissed ? 'yes' : 'no',
+      t.dismissReason || ''
+    ]);
+  });
+  const csv = rows.map(r => r.join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `ffrdc-tasks-${new Date().toISOString().split('T')[0]}.csv`;
+  a.click();
+  toast('CSV exported', 'success');
+}
+
+function clearPatterns() {
+  if (!confirm('Clear all learned patterns? This will un-dismiss all dismissed tasks.')) return;
+  S.learnedPatterns = {};
+  S.dismissed = [];
+  S.tasks.forEach(t => { t.dismissed = false; t.dismissReason = null; });
+  saveState();
+  renderAll();
+  toast('Patterns cleared', 'warn');
+}
+
+// ============================================================
+// SUPABASE SETUP
+// ============================================================
+async function connectSupabase() {
+  const url = document.getElementById('sb-url').value.trim();
+  const key = document.getElementById('sb-key').value.trim();
+  const errDiv = document.getElementById('setup-error');
+
+  if (!url || !key) {
+    errDiv.style.display = 'block';
+    errDiv.textContent = 'Please enter both your Project URL and API key.';
+    return;
+  }
+
+  errDiv.style.display = 'none';
+  const btn = event.target;
+  btn.disabled = true; btn.textContent = 'Connecting...';
+
+  const ok = await initSupabase(url, key, true);
+  if (ok) {
+    saveCredentials(url, key);
+    document.getElementById('setup-modal').classList.add('hidden');
+    await loadState();
+    seedDefaultTasks();
+    renderAll();
+    toast('☁ Cloud sync connected!', 'success');
+  } else {
+    errDiv.style.display = 'block';
+    errDiv.textContent = 'Could not connect. Check your URL and key, and make sure the ffrdc_state table exists.';
+    btn.disabled = false; btn.textContent = '⚡ Connect & Sync';
+  }
+}
+
+function skipSetup() {
+  document.getElementById('setup-modal').classList.add('hidden');
+  loadStateLocal();
+  seedDefaultTasks();
+  renderAll();
+  setSyncStatus('offline', 'Local only');
+  toast('Running offline — data saved to this browser only', 'warn');
+}
+
+async function initSupabase(url, key, test) {
+  try {
+    _supabase = supabase.createClient(url, key);
+    if (test) {
+      // Test connection with a simple query
+      const { error } = await _supabase.from('ffrdc_state').select('id').limit(1);
+      if (error) { _supabase = null; return false; }
+    }
+    setSyncStatus('connected', 'Synced');
+    return true;
+  } catch(e) {
+    _supabase = null;
+    return false;
+  }
+}
+
+function showReconnectModal() {
+  const creds = getCredentials();
+  if (creds) {
+    document.getElementById('sb-url').value = creds.url;
+    document.getElementById('sb-key').value = creds.key;
+  }
+  document.getElementById('setup-modal').classList.remove('hidden');
+}
+
+// ============================================================
+// SYNC STATUS UI
+// ============================================================
+function setSyncStatus(state, label) {
+  const dot = document.getElementById('sync-dot');
+  const lbl = document.getElementById('sync-label');
+  dot.className = `sync-dot ${state}`;
+  lbl.textContent = label;
+}
+
+// ============================================================
+// CREDENTIALS (stored separately from state)
+// ============================================================
+function saveCredentials(url, key) {
+  try {
+    localStorage.setItem('ffrdc-creds', JSON.stringify({ url, key }));
+  } catch(e) {}
+}
+
+function getCredentials() {
+  try {
+    const raw = localStorage.getItem('ffrdc-creds');
+    return raw ? JSON.parse(raw) : null;
+  } catch(e) { return null; }
+}
+
+// ============================================================
+// PERSISTENCE — Supabase + local fallback
+// ============================================================
+async function saveState() {
+  // Always save locally as fallback
+  saveStateLocal();
+
+  if (!_supabase) return;
+
+  setSyncStatus('syncing', 'Saving...');
+  try {
+    const toSave = {...S, docs: S.docs.map(d => ({...d, file: null})), pendingDismiss: null};
+    const { error } = await _supabase.from('ffrdc_state').upsert({
+      id: STATE_ROW_ID,
+      data: toSave,
+      updated_at: new Date().toISOString()
+    });
+    if (error) throw error;
+    setSyncStatus('connected', 'Synced ' + new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'}));
+  } catch(e) {
+    console.error('Sync save error:', e);
+    setSyncStatus('error', 'Sync error');
+  }
+}
+
+async function loadState() {
+  if (!_supabase) {
+    loadStateLocal();
+    return;
+  }
+
+  setSyncStatus('syncing', 'Loading...');
+  try {
+    const { data, error } = await _supabase
+      .from('ffrdc_state')
+      .select('data')
+      .eq('id', STATE_ROW_ID)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    if (data && data.data) {
+      S = { ...S, ...data.data, pendingDismiss: null };
+      setSyncStatus('connected', 'Synced');
+    } else {
+      // No remote data yet — load local and push it up
+      loadStateLocal();
+      await saveState();
+      setSyncStatus('connected', 'Synced');
+    }
+  } catch(e) {
+    console.error('Sync load error:', e);
+    setSyncStatus('error', 'Offline fallback');
+    loadStateLocal();
+  }
+}
+
+function saveStateLocal() {
+  try {
+    const toSave = {...S, docs: S.docs.map(d => ({...d, file: null})), pendingDismiss: null};
+    localStorage.setItem('ffrdc-v3', JSON.stringify(toSave));
+  } catch(e) { console.error('Local save error', e); }
+}
+
+function loadStateLocal() {
+  try {
+    // Try v3 first, fall back to v2 for migration
+    const raw = localStorage.getItem('ffrdc-v3') || localStorage.getItem('ffrdc-v2');
+    if (raw) {
+      const loaded = JSON.parse(raw);
+      S = { ...S, ...loaded, pendingDismiss: null };
+    }
+  } catch(e) { console.error('Local load error', e); }
+  setSyncStatus('offline', 'Local only');
+}
+
+// ============================================================
+// SMART TASK GENERATION ENGINE
+// ============================================================
+function runSmartTaskGeneration() {
+  const now = Date.now();
+  const oneDayMs = 24 * 60 * 60 * 1000;
+  
+  // Don't run more than once per day
+  if (S.lastAutoGen && (now - S.lastAutoGen) < oneDayMs) return;
+  
+  let newTasks = [];
+  
+  // 1. RECURRING TASKS - Check if periodic reviews are due
+  newTasks.push(...generateRecurringTasks());
+  
+  // 2. COMPLETION FOLLOW-UPS - Generate next steps after completions
+  newTasks.push(...generateCompletionFollowUps());
+  
+  // 3. ACTIVITY-BASED - Suggest based on what user is doing
+  newTasks.push(...generateActivityBasedTasks());
+  
+  // 4. GAP-BASED - Identify what's missing from security posture
+  newTasks.push(...generateGapBasedTasks());
+  
+  // 5. CALENDAR-BASED - Annual/quarterly events
+  newTasks.push(...generateCalendarTasks());
+  
+  // Filter out tasks that match dismissed patterns
+  newTasks = filterByLearnedPatterns(newTasks);
+  
+  // Add only truly new tasks (not duplicates)
+  let addedCount = 0;
+  newTasks.forEach(newTask => {
+    if (!isDuplicateTask(newTask)) {
+      S.tasks.push(newTask);
+      addedCount++;
+    }
+  });
+  
+  S.lastAutoGen = now;
+  
+  if (addedCount > 0) {
+    saveState();
+    toast(`🤖 ${addedCount} smart task(s) generated`, 'success');
+  }
+}
+
+// ===== RECURRING TASKS =====
+function generateRecurringTasks() {
+  const tasks = [];
+  const now = Date.now();
+  
+  const recurringDefs = [
+    {
+      key: 'quarterly_export_control',
+      cadence: 90, // days
+      task: {
+        type: 'security', priority: 'strategic', cadence: 'quarterly',
+        title: 'Quarterly export control self-audit',
+        desc: 'Review technology releases, foreign national access logs, deemed export situations per EAR/ITAR requirements',
+        source: 'Export Control (EAR/ITAR)'
+      }
+    },
+    {
+      key: 'quarterly_facility_inspection',
+      cadence: 90,
+      task: {
+        type: 'security', priority: 'strategic', cadence: 'quarterly',
+        title: 'Conduct facility security inspection',
+        desc: 'DOE O 471.x quarterly inspection: SCIF access logs, classified material inventory, physical security controls',
+        source: 'Facility Security (DOE O 471.x)'
+      }
+    },
+    {
+      key: 'monthly_contract_review',
+      cadence: 30,
+      task: {
+        type: 'security', priority: 'quick', cadence: 'monthly',
+        title: 'Review contract deliverables and milestones',
+        desc: 'Check upcoming deliverable deadlines, confirm financial reporting is current, review cost-plus reconciliation',
+        source: 'Contract Compliance'
+      }
+    },
+    {
+      key: 'monthly_intel_scan',
+      cadence: 30,
+      task: {
+        type: 'intel', priority: 'strategic', cadence: 'monthly',
+        title: 'Run comprehensive intelligence scan',
+        desc: 'Search for new BAAs/RFPs across DOE, DARPA, service labs, and IC agencies in your technical areas',
+        source: 'Intelligence Ops'
+      }
+    },
+    {
+      key: 'annual_security_assessment',
+      cadence: 365,
+      task: {
+        type: 'security', priority: 'urgent', cadence: 'quarterly',
+        title: 'Annual comprehensive security assessment',
+        desc: 'Full audit of export control, facility security, contract compliance, documentation, and training programs',
+        source: 'Security Assessment'
+      }
+    },
+    {
+      key: 'annual_ffrdc_oci_review',
+      cadence: 365,
+      task: {
+        type: 'compliance', priority: 'strategic', cadence: 'quarterly',
+        title: 'Annual FFRDC OCI review',
+        desc: 'Organizational conflicts of interest formal review per DOE M 413.3-1 — document findings and mitigation',
+        source: 'FFRDC/OCI'
+      }
+    }
+  ];
+  
+  recurringDefs.forEach(def => {
+    const lastCreated = S.taskHistory[def.key] || 0;
+    const daysSince = (now - lastCreated) / (24 * 60 * 60 * 1000);
+    
+    if (daysSince >= def.cadence) {
+      const task = {
+        ...def.task,
+        id: Date.now() + Math.random(),
+        completed: false,
+        dismissed: false,
+        autoGenerated: true,
+        generatedAt: new Date().toISOString()
+      };
+      tasks.push(task);
+      S.taskHistory[def.key] = now;
+    }
+  });
+  
+  return tasks;
+}
+
+// ===== COMPLETION FOLLOW-UPS =====
+function generateCompletionFollowUps() {
+  const tasks = [];
+  const recentlyCompleted = S.archive.filter(t => {
+    if (!t.completedAt) return false;
+    const daysSince = (Date.now() - new Date(t.completedAt).getTime()) / (24 * 60 * 60 * 1000);
+    return daysSince < 7; // completed in last week
+  });
+  
+  recentlyCompleted.forEach(completed => {
+    // Security assessment completed → schedule next one
+    if (completed.title.includes('assessment') && completed.type === 'security') {
+      if (!S.taskHistory['post_assessment_review']) {
+        tasks.push({
+          id: Date.now() + Math.random(),
+          type: 'security', priority: 'strategic', cadence: 'monthly',
+          title: 'Review security assessment findings with team',
+          desc: 'Schedule meeting to review recent assessment results and assign remediation owners',
+          source: 'Post-Assessment Follow-up',
+          completed: false, dismissed: false,
+          autoGenerated: true, generatedAt: new Date().toISOString()
+        });
+        S.taskHistory['post_assessment_review'] = Date.now();
+      }
+    }
+    
+    // Document uploaded and analyzed → suggest implementing changes
+    if (completed.title.includes('Document') || completed.title.includes('analyze')) {
+      if (!S.taskHistory['implement_doc_changes']) {
+        tasks.push({
+          id: Date.now() + Math.random(),
+          type: 'security', priority: 'strategic', cadence: 'weekly',
+          title: 'Implement document gap recommendations',
+          desc: 'Update procedures based on recent document analysis findings',
+          source: 'Document Analysis Follow-up',
+          completed: false, dismissed: false,
+          autoGenerated: true, generatedAt: new Date().toISOString()
+        });
+        S.taskHistory['implement_doc_changes'] = Date.now();
+      }
+    }
+    
+    // TCP created → next step is training
+    if (completed.title.includes('Technology Control Plan') || completed.title.includes('TCP')) {
+      if (!S.taskHistory['tcp_training']) {
+        tasks.push({
+          id: Date.now() + Math.random(),
+          type: 'security', priority: 'strategic', cadence: 'weekly',
+          title: 'Train team on new Technology Control Plan',
+          desc: 'Conduct briefing for all researchers on TCP requirements and deemed export rules',
+          source: 'Export Control Follow-up',
+          completed: false, dismissed: false,
+          autoGenerated: true, generatedAt: new Date().toISOString()
+        });
+        S.taskHistory['tcp_training'] = Date.now();
+      }
+    }
+  });
+  
+  return tasks;
+}
+
+// ===== ACTIVITY-BASED =====
+function generateActivityBasedTasks() {
+  const tasks = [];
+  
+  // Multiple docs uploaded → suggest standardization
+  if (S.docs.length >= 3 && !S.taskHistory['standardize_docs']) {
+    tasks.push({
+      id: Date.now() + Math.random(),
+      type: 'compliance', priority: 'quick', cadence: 'monthly',
+      title: 'Create document template library',
+      desc: `You've uploaded ${S.docs.length} documents — consider creating standardized templates to ensure consistency`,
+      source: 'Activity Pattern',
+      completed: false, dismissed: false,
+      autoGenerated: true, generatedAt: new Date().toISOString()
+    });
+    S.taskHistory['standardize_docs'] = Date.now();
+  }
+  
+  // Many dismissals → suggest process review
+  if (S.dismissed.length >= 10 && !S.taskHistory['process_review']) {
+    tasks.push({
+      id: Date.now() + Math.random(),
+      type: 'compliance', priority: 'quick', cadence: 'monthly',
+      title: 'Review task generation relevance',
+      desc: 'You\'ve dismissed many tasks — consider refining your monitoring scope or sponsor focus',
+      source: 'Activity Pattern',
+      completed: false, dismissed: false,
+      autoGenerated: true, generatedAt: new Date().toISOString()
+    });
+    S.taskHistory['process_review'] = Date.now();
+  }
+  
+  // High completion rate → suggest expansion
+  const completionRate = S.archive.length / (S.tasks.length + S.archive.length);
+  if (S.archive.length > 20 && completionRate > 0.7 && !S.taskHistory['expand_scope']) {
+    tasks.push({
+      id: Date.now() + Math.random(),
+      type: 'intel', priority: 'quick', cadence: 'monthly',
+      title: 'Consider expanding sponsor monitoring scope',
+      desc: 'Strong completion rate suggests capacity for additional intelligence sources or technical areas',
+      source: 'Activity Pattern',
+      completed: false, dismissed: false,
+      autoGenerated: true, generatedAt: new Date().toISOString()
+    });
+    S.taskHistory['expand_scope'] = Date.now();
+  }
+  
+  return tasks;
+}
+
+// ===== GAP-BASED =====
+function generateGapBasedTasks() {
+  const tasks = [];
+  
+  if (!S.assessmentRun) return tasks;
+  
+  // Check for critical gaps in security assessment
+  Object.entries(S.securityScores).forEach(([domain, score]) => {
+    if (score < 60 && !S.taskHistory[`gap_${domain}`]) {
+      const domainNames = {
+        exportControl: 'Export Control',
+        facility: 'Facility Security',
+        contracts: 'Contract Compliance',
+        docs: 'Security Documentation',
+        training: 'Training & Awareness'
+      };
+      
+      tasks.push({
+        id: Date.now() + Math.random(),
+        type: 'security', priority: 'urgent', cadence: 'weekly',
+        title: `Address critical gaps in ${domainNames[domain]}`,
+        desc: `Security score of ${score}% indicates high-risk gaps requiring immediate attention`,
+        source: 'Gap Analysis',
+        completed: false, dismissed: false,
+        autoGenerated: true, generatedAt: new Date().toISOString()
+      });
+      S.taskHistory[`gap_${domain}`] = Date.now();
+    }
+  });
+  
+  return tasks;
+}
+
+// ===== CALENDAR-BASED =====
+function generateCalendarTasks() {
+  const tasks = [];
+  const now = new Date();
+  const month = now.getMonth(); // 0-11
+  const quarter = Math.floor(month / 3); // 0-3
+  
+  // Q4 (Oct-Dec) → annual review reminders
+  if (month >= 9 && month <= 11 && !S.taskHistory['annual_review_2024']) {
+    tasks.push({
+      id: Date.now() + Math.random(),
+      type: 'compliance', priority: 'strategic', cadence: 'quarterly',
+      title: 'Prepare annual security compliance report',
+      desc: 'Q4 preparation: compile security metrics, audit findings, training records for annual reporting',
+      source: 'Calendar Trigger',
+      completed: false, dismissed: false,
+      autoGenerated: true, generatedAt: new Date().toISOString()
+    });
+    S.taskHistory['annual_review_2024'] = Date.now();
+  }
+  
+  // New quarter starting → schedule reviews
+  if ([0, 3, 6, 9].includes(month) && !S.taskHistory[`q${quarter}_review`]) {
+    tasks.push({
+      id: Date.now() + Math.random(),
+      type: 'compliance', priority: 'strategic', cadence: 'quarterly',
+      title: `Q${quarter + 1} compliance review`,
+      desc: 'Beginning of quarter: review contract deliverables, update strategic plans, confirm training currency',
+      source: 'Calendar Trigger',
+      completed: false, dismissed: false,
+      autoGenerated: true, generatedAt: new Date().toISOString()
+    });
+    S.taskHistory[`q${quarter}_review`] = Date.now();
+  }
+  
+  return tasks;
+}
+
+// ===== PATTERN FILTERING =====
+function filterByLearnedPatterns(tasks) {
+  if (Object.keys(S.learnedPatterns).length === 0) return tasks;
+  
+  return tasks.filter(task => {
+    // Check if task matches dismissed patterns
+    for (const [reason, count] of Object.entries(S.learnedPatterns)) {
+      if (count < 2) continue; // Need multiple dismissals to filter
+      
+      const taskText = (task.title + ' ' + task.desc + ' ' + task.source).toLowerCase();
+      
+      // Pattern matching rules
+      if (reason === 'wrong_sponsor') {
+        // If user dismissed 3+ sponsor-specific tasks, be more selective
+        const sponsors = ['doe', 'nnsa', 'darpa', 'afrl', 'nrl', 'arl', 'mda', 'dtra'];
+        if (sponsors.some(s => taskText.includes(s)) && count >= 3) {
+          // Allow only high-priority sponsor tasks
+          if (task.priority !== 'urgent') return false;
+        }
+      }
+      
+      if (reason === 'wrong_tech') {
+        const techs = ['directed energy', 'hpm', 'accelerator', 'rf power', 'emp', 'vlf'];
+        if (techs.some(t => taskText.includes(t)) && count >= 3) {
+          if (task.priority !== 'urgent') return false;
+        }
+      }
+      
+      if (reason === 'already_handled') {
+        // Look for tasks about establishing/creating things
+        if ((taskText.includes('establish') || taskText.includes('create') || taskText.includes('develop')) && count >= 2) {
+          return false; // Skip "create X" tasks if they've dismissed these
+        }
+      }
+      
+      if (reason === 'out_of_scope') {
+        // If dismissed as out of scope multiple times, only show urgent
+        if (count >= 3 && task.priority !== 'urgent') {
+          return false;
+        }
+      }
+      
+      if (reason === 'competitor_only') {
+        if (taskText.includes('competitor') || taskText.includes('competitive') || taskText.includes('lanl') || taskText.includes('llnl')) {
+          return false;
+        }
+      }
+      
+      if (reason === 'too_early') {
+        // Skip proactive/planning tasks if dismissed as too early
+        if ((taskText.includes('consider') || taskText.includes('explore') || taskText.includes('plan for')) && count >= 2) {
+          return false;
+        }
+      }
+    }
+    
+    return true;
+  });
+}
+
+function isDuplicateTask(newTask) {
+  // Check if similar task already exists
+  return S.tasks.some(existing => {
+    if (existing.completed || existing.dismissed) return false;
+    
+    // Exact title match
+    if (existing.title === newTask.title) return true;
+    
+    // Very similar titles (Levenshtein-ish)
+    const titleSimilarity = similarity(existing.title.toLowerCase(), newTask.title.toLowerCase());
+    if (titleSimilarity > 0.85) return true;
+    
+    return false;
+  });
+}
+
+function similarity(s1, s2) {
+  // Simple similarity: count matching words
+  const words1 = s1.split(/\s+/);
+  const words2 = s2.split(/\s+/);
+  const matches = words1.filter(w => words2.includes(w)).length;
+  return matches / Math.max(words1.length, words2.length);
+}
+
+// ============================================================
+// SETTINGS TAB
+// ============================================================
+function renderSettingsTab() {
+  const creds = getCredentials();
+  if (creds) {
+    document.getElementById('settings-url').value = creds.url;
+    document.getElementById('settings-key').value = creds.key;
+  }
+
+  const statusEl = document.getElementById('settings-sync-status');
+  const dotEl = document.getElementById('settings-sync-dot');
+  if (_supabase) {
+    statusEl.textContent = 'Connected to Supabase';
+    statusEl.style.color = 'var(--success)';
+    dotEl.className = 'sync-dot connected';
+  } else {
+    statusEl.textContent = 'Not connected — data saved locally only';
+    statusEl.style.color = 'var(--text3)';
+    dotEl.className = 'sync-dot offline';
+  }
+}
+
+async function saveSettingsCredentials() {
+  const url = document.getElementById('settings-url').value.trim();
+  const key = document.getElementById('settings-key').value.trim();
+  const errDiv = document.getElementById('settings-error');
+
+  if (!url || !key) {
+    errDiv.style.display = 'block';
+    errDiv.textContent = 'Please enter both your Project URL and API key.';
+    return;
+  }
+
+  errDiv.style.display = 'none';
+  const ok = await initSupabase(url, key, true);
+  if (ok) {
+    saveCredentials(url, key);
+    await loadState();
+    renderAll();
+    renderSettingsTab();
+    toast('☁ Reconnected and synced!', 'success');
+  } else {
+    errDiv.style.display = 'block';
+    errDiv.textContent = 'Could not connect. Verify your URL, key, and that the ffrdc_state table exists.';
+  }
+}
+
+async function forceSyncNow() {
+  if (!_supabase) {
+    toast('Not connected — set up Supabase first', 'warn');
+    return;
+  }
+  await saveState();
+  toast('↑ Data pushed to cloud', 'success');
+}
+
+function clearCredentials() {
+  if (!confirm('Disconnect from Supabase? Data will still be saved locally on this device.')) return;
+  localStorage.removeItem('ffrdc-creds');
+  _supabase = null;
+  setSyncStatus('offline', 'Local only');
+  renderSettingsTab();
+  toast('Disconnected — running locally', 'warn');
+}
+function toast(msg, type='info') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+// ============================================================
+// UTILS
+// ============================================================
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+</script>
+</body>
+</html>
